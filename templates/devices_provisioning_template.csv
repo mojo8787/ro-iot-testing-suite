@@ -1,6 +1,0 @@
-device_id,secret_hex,notes,firmware_version,location,test_status
-dev-001,0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef,lab sample,1.0.2,jordan_staging,ready
-dev-002,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,spare device,1.0.2,jordan_staging,ready
-dev-003,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,china bench test,1.0.2,china_lab,ready
-dev-004,cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc,production sample,1.0.3,jordan_production,pending
-dev-005,dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd,field test unit,1.0.2,china_field,ready

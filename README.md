@@ -18,28 +18,61 @@ This repository contains a comprehensive testing suite for the RO IoT Control Bo
 
 ```
 postman_IOT_testing/
-├── postman/
-│   ├── collections/
-│   │   └── ro_iot_http_test.postman_collection_production.json
-│   └── environments/
-│       └── ro_iot_staging_env_enhanced.postman_environment.json
-├── templates/
-│   └── devices_provisioning_template.csv
-├── docs/
-│   └── TEST_EXECUTION_GUIDE.md
-├── archive/
-│   ├── ro_iot_http_test.postman_collection.json
-│   ├── ro_iot_http_test.postman_collection_enhanced.json
-│   ├── ro_iot_http_test.postman_collection_newer
-│   └── ro_iot_staging_env.postman_environment.json
-└── README.md
+├── 🧪 testing/                    # Testing Suite
+│   ├── collections/               # Postman Collections
+│   │   ├── ro_iot_http_test.postman_collection_production.json
+│   │   └── ro_iot_http_test.postman_collection_enhanced.json
+│   ├── environments/              # Test Environments
+│   │   ├── ro_iot_staging_env_enhanced.postman_environment.json
+│   │   ├── ro_iot_staging_env.postman_environment.json
+│   │   └── mock_test_env.postman_environment.json
+│   ├── results/                   # Test Results & Reports
+│   │   ├── TEST_RESULTS.md
+│   │   ├── TESTING_SUMMARY.md
+│   │   └── FREE_TEST_RESULTS.md
+│   └── scripts/                   # Testing Scripts
+├── 🏗️ backend/                   # Backend Server
+│   ├── src/                       # Source Code
+│   │   ├── middleware/            # Authentication & Middleware
+│   │   ├── models/                # Data Models
+│   │   ├── routes/                # API Routes
+│   │   ├── utils/                 # Utility Functions
+│   │   ├── data/                  # Database Files
+│   │   ├── commandProcessor.js    # Command Processing
+│   │   ├── deviceManager.js       # Device Management
+│   │   ├── otaManager.js          # OTA Update Management
+│   │   └── telemetryProcessor.js  # Telemetry Processing
+│   ├── logs/                      # Server Logs
+│   └── package.json               # Dependencies
+├── 🎨 frontend/                   # Frontend Testing UI
+│   ├── index.html                 # Main Interface
+│   ├── script.js                  # Testing Logic
+│   ├── styles.css                 # UI Styling
+│   └── server.js                  # Frontend Server
+├── 📚 docs/                       # Documentation
+│   ├── guides/                    # User Guides
+│   │   ├── TEST_EXECUTION_GUIDE.md
+│   │   ├── Remote Test Plan & Checklist.md
+│   │   └── CONTACT.md
+│   └── LICENSE                    # Project License
+├── 🔧 tools/                      # Development Tools
+│   ├── provisioning/              # Device Provisioning
+│   │   └── devices_provisioning_template.csv
+│   └── templates/                 # Additional Templates
+├── 📦 archive/                    # Archived Files
+│   ├── old_versions/              # Previous Versions
+│   └── deprecated/                # Deprecated Files
+├── ⚙️ config/                     # Configuration
+│   ├── environments/              # Environment Configs
+│   └── secrets/                   # Secret Management
+└── README.md                      # Project Documentation
 ```
 
 ## 🚀 Quick Start
 
 ### 1. Import Postman Collection
-- Import `postman/collections/ro_iot_http_test.postman_collection_production.json`
-- Import `postman/environments/ro_iot_staging_env_enhanced.postman_environment.json`
+- Import `testing/collections/ro_iot_http_test.postman_collection_production.json`
+- Import `testing/environments/ro_iot_staging_env_enhanced.postman_environment.json`
 
 ### 2. Configure Environment
 - Update `base_url` with your staging server URL
@@ -47,7 +80,7 @@ postman_IOT_testing/
 - Verify all environment variables are set correctly
 
 ### 3. Run Tests
-- Follow the comprehensive guide in `docs/TEST_EXECUTION_GUIDE.md`
+- Follow the comprehensive guide in `docs/guides/TEST_EXECUTION_GUIDE.md`
 - Execute tests in the recommended order
 - Monitor results and document findings
 
@@ -110,8 +143,10 @@ postman_IOT_testing/
 
 ## 📝 Documentation
 
-- **[Test Execution Guide](docs/TEST_EXECUTION_GUIDE.md)**: Complete testing procedures
-- **[Device Provisioning Template](templates/devices_provisioning_template.csv)**: Device credentials format
+- **[Test Execution Guide](docs/guides/TEST_EXECUTION_GUIDE.md)**: Complete testing procedures
+- **[Remote Test Plan](docs/guides/Remote%20Test%20Plan%20&%20Checklist.md)**: Comprehensive testing checklist
+- **[Device Provisioning Template](tools/provisioning/devices_provisioning_template.csv)**: Device credentials format
+- **[Contact Information](docs/guides/CONTACT.md)**: Project contact details
 - **[Archive](archive/)**: Previous versions and development files
 
 ## 🌍 International Testing
