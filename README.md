@@ -1,8 +1,18 @@
 # RO IoT Control Board - HTTP/JSON Testing Suite
 
+**Professional IoT Testing Solution for Water Treatment Systems**
+
+## 👨‍💼 **Project Information**
+
+**Developer**: Dr. Motasem Bellah Younis, PhD  
+**Email**: motasem.youniss@gmail.com  
+**Company**: Natural Power Jordan  
+**Specialization**: Water Treatment Solutions  
+**Project**: RO IoT Control Board Testing Suite  
+
 ## 🎯 Project Overview
 
-This repository contains a comprehensive testing suite for the RO IoT Control Board, designed for remote testing and validation between Jordan and China teams. The suite includes production-ready Postman collections, environment configurations, and detailed testing documentation.
+This repository contains a comprehensive testing suite for the RO IoT Control Board, designed for remote testing and validation between Jordan and China teams. The suite includes production-ready Postman collections, environment configurations, and detailed testing documentation for international collaboration in water treatment IoT solutions.
 
 ## 📁 Directory Structure
 
@@ -153,11 +163,15 @@ For questions or issues:
 
 ## 📄 License
 
-This testing suite is proprietary and confidential. Use is restricted to authorized team members only.
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+**Professional Use**: This software is developed for international collaboration in water treatment IoT solutions. For commercial licensing or partnership inquiries, please contact Dr. Motasem Bellah Younis at motasem.youniss@gmail.com.
 
 ---
 
 **Status**: ✅ Production Ready  
 **Version**: 1.0.0  
 **Last Updated**: September 2024  
-**Maintained By**: Jordan IoT Team
+**Developer**: Dr. Motasem Bellah Younis, PhD  
+**Company**: Natural Power Jordan  
+**Specialization**: Water Treatment Solutions
