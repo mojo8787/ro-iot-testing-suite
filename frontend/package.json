@@ -1,0 +1,41 @@
+{
+  "name": "ro-iot-dashboard",
+  "version": "1.0.0",
+  "description": "RO IoT Control Board Testing Dashboard - Professional web interface for IoT testing and monitoring",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js",
+    "test": "echo 'Open http://localhost:3001 in your browser to test the dashboard'"
+  },
+  "keywords": [
+    "iot",
+    "dashboard",
+    "testing",
+    "water-treatment",
+    "ro-system",
+    "postman",
+    "api-testing"
+  ],
+  "author": {
+    "name": "Dr. ALMotasem Bellah Younis, PhD",
+    "email": "motasem.youniss@gmail.com",
+    "company": "Natural Power Jordan",
+    "specialization": "Water Treatment Solutions"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2"
+  },
+  "engines": {
+    "node": ">=14.0.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "RO IoT Control Board Testing Suite"
+  },
+  "homepage": "https://github.com/your-repo/ro-iot-dashboard",
+  "bugs": {
+    "email": "motasem.youniss@gmail.com"
+  }
+}

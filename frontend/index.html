@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RO IoT Control Board Testing Dashboard</title>
+    <link rel="stylesheet" href="styles.css">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-content">
+                <div class="logo">
+                    <i class="fas fa-tint"></i>
+                    <h1>RO IoT Control Board</h1>
+                </div>
+                <div class="header-info">
+                    <span class="company">Natural Power Jordan</span>
+                    <span class="engineer">Dr. ALMotasem Bellah Younis, PhD</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation -->
+        <nav class="nav">
+            <button class="nav-btn active" data-tab="dashboard">
+                <i class="fas fa-tachometer-alt"></i> Dashboard
+            </button>
+            <button class="nav-btn" data-tab="testing">
+                <i class="fas fa-flask"></i> Testing
+            </button>
+            <button class="nav-btn" data-tab="devices">
+                <i class="fas fa-microchip"></i> Devices
+            </button>
+            <button class="nav-btn" data-tab="logs">
+                <i class="fas fa-file-alt"></i> Logs
+            </button>
+            <button class="nav-btn" data-tab="settings">
+                <i class="fas fa-cog"></i> Settings
+            </button>
+        </nav>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <div class="dashboard-grid">
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-heartbeat"></i> System Status</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="status-indicator online">
+                                <i class="fas fa-circle"></i>
+                                <span>Online</span>
+                            </div>
+                            <div class="status-metrics">
+                                <div class="metric">
+                                    <span class="label">Uptime:</span>
+                                    <span class="value" id="uptime">00:00:00</span>
+                                </div>
+                                <div class="metric">
+                                    <span class="label">Last Ping:</span>
+                                    <span class="value" id="lastPing">--:--:--</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-chart-line"></i> Telemetry Data</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="telemetry-grid">
+                                <div class="telemetry-item">
+                                    <span class="label">TDS Input:</span>
+                                    <span class="value" id="tdsInput">-- ppm</span>
+                                </div>
+                                <div class="telemetry-item">
+                                    <span class="label">TDS Output:</span>
+                                    <span class="value" id="tdsOutput">-- ppm</span>
+                                </div>
+                                <div class="telemetry-item">
+                                    <span class="label">Flow Rate:</span>
+                                    <span class="value" id="flowRate">-- L/min</span>
+                                </div>
+                                <div class="telemetry-item">
+                                    <span class="label">Power:</span>
+                                    <span class="value" id="power">-- V</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-exclamation-triangle"></i> Alarms</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="alarms-list" id="alarmsList">
+                                <div class="alarm-item none">
+                                    <i class="fas fa-check-circle"></i>
+                                    <span>No active alarms</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3><i class="fas fa-tint"></i> Water Production</h3>
+                        </div>
+                        <div class="card-body">
+                            <div class="production-stats">
+                                <div class="stat">
+                                    <span class="label">Total Produced:</span>
+                                    <span class="value" id="totalProduced">-- L</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Daily:</span>
+                                    <span class="value" id="dailyProduced">-- L</span>
+                                </div>
+                                <div class="stat">
+                                    <span class="label">Quota Remaining:</span>
+                                    <span class="value" id="quotaRemaining">-- L</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Testing Tab -->
+            <div id="testing" class="tab-content">
+                <div class="testing-section">
+                    <h2><i class="fas fa-flask"></i> API Testing Suite</h2>
+                    
+                    <div class="test-controls">
+                        <div class="control-group">
+                            <label for="serverUrl">Server URL:</label>
+                            <input type="text" id="serverUrl" placeholder="https://iot-staging.example.com" value="https://httpbin.org">
+                        </div>
+                        <div class="control-group">
+                            <label for="deviceId">Device ID:</label>
+                            <input type="text" id="deviceId" placeholder="dev-001" value="test-device-001">
+                        </div>
+                        <div class="control-group">
+                            <label for="secretKey">Secret Key:</label>
+                            <input type="password" id="secretKey" placeholder="Enter secret key" value="test-secret-key">
+                        </div>
+                    </div>
+
+                    <div class="test-buttons">
+                        <button class="btn btn-primary" onclick="runAllTests()">
+                            <i class="fas fa-play"></i> Run All Tests
+                        </button>
+                        <button class="btn btn-secondary" onclick="runPingTest()">
+                            <i class="fas fa-heartbeat"></i> Ping Test
+                        </button>
+                        <button class="btn btn-secondary" onclick="runTelemetryTest()">
+                            <i class="fas fa-chart-line"></i> Telemetry Test
+                        </button>
+                        <button class="btn btn-secondary" onclick="runCommandsTest()">
+                            <i class="fas fa-terminal"></i> Commands Test
+                        </button>
+                    </div>
+
+                    <div class="test-results">
+                        <h3>Test Results</h3>
+                        <div class="results-container" id="testResults">
+                            <div class="no-results">
+                                <i class="fas fa-info-circle"></i>
+                                <span>No tests run yet. Click "Run All Tests" to start.</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Devices Tab -->
+            <div id="devices" class="tab-content">
+                <div class="devices-section">
+                    <h2><i class="fas fa-microchip"></i> Device Management</h2>
+                    
+                    <div class="device-controls">
+                        <button class="btn btn-primary" onclick="addDevice()">
+                            <i class="fas fa-plus"></i> Add Device
+                        </button>
+                        <button class="btn btn-secondary" onclick="refreshDevices()">
+                            <i class="fas fa-sync"></i> Refresh
+                        </button>
+                    </div>
+
+                    <div class="devices-table">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Device ID</th>
+                                    <th>Status</th>
+                                    <th>Last Seen</th>
+                                    <th>Firmware</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="devicesTableBody">
+                                <tr>
+                                    <td>test-device-001</td>
+                                    <td><span class="status-badge online">Online</span></td>
+                                    <td>Just now</td>
+                                    <td>v1.0.3</td>
+                                    <td>
+                                        <button class="btn-small" onclick="testDevice('test-device-001')">Test</button>
+                                        <button class="btn-small btn-danger" onclick="removeDevice('test-device-001')">Remove</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Tab -->
+            <div id="logs" class="tab-content">
+                <div class="logs-section">
+                    <h2><i class="fas fa-file-alt"></i> System Logs</h2>
+                    
+                    <div class="log-controls">
+                        <select id="logLevel">
+                            <option value="all">All Levels</option>
+                            <option value="info">Info</option>
+                            <option value="warning">Warning</option>
+                            <option value="error">Error</option>
+                        </select>
+                        <button class="btn btn-secondary" onclick="clearLogs()">
+                            <i class="fas fa-trash"></i> Clear Logs
+                        </button>
+                    </div>
+
+                    <div class="logs-container" id="logsContainer">
+                        <div class="log-entry info">
+                            <span class="timestamp">2024-09-06 06:18:00</span>
+                            <span class="level">INFO</span>
+                            <span class="message">System initialized successfully</span>
+                        </div>
+                        <div class="log-entry info">
+                            <span class="timestamp">2024-09-06 06:18:01</span>
+                            <span class="level">INFO</span>
+                            <span class="message">Dashboard loaded</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Settings Tab -->
+            <div id="settings" class="tab-content">
+                <div class="settings-section">
+                    <h2><i class="fas fa-cog"></i> Settings</h2>
+                    
+                    <div class="settings-grid">
+                        <div class="setting-group">
+                            <h3>Connection Settings</h3>
+                            <div class="setting-item">
+                                <label for="defaultServerUrl">Default Server URL:</label>
+                                <input type="text" id="defaultServerUrl" value="https://iot-staging.example.com">
+                            </div>
+                            <div class="setting-item">
+                                <label for="requestTimeout">Request Timeout (ms):</label>
+                                <input type="number" id="requestTimeout" value="5000">
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <h3>Display Settings</h3>
+                            <div class="setting-item">
+                                <label for="refreshInterval">Auto Refresh (seconds):</label>
+                                <input type="number" id="refreshInterval" value="30">
+                            </div>
+                            <div class="setting-item">
+                                <label for="theme">Theme:</label>
+                                <select id="theme">
+                                    <option value="light">Light</option>
+                                    <option value="dark">Dark</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="setting-group">
+                            <h3>About</h3>
+                            <div class="about-info">
+                                <p><strong>RO IoT Control Board Testing Suite</strong></p>
+                                <p>Version: 1.0.0</p>
+                                <p>Developer: Dr. ALMotasem Bellah Younis, PhD</p>
+                                <p>Company: Natural Power Jordan</p>
+                                <p>Email: motasem.youniss@gmail.com</p>
+                                <p>Specialization: Water Treatment Solutions</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-actions">
+                        <button class="btn btn-primary" onclick="saveSettings()">
+                            <i class="fas fa-save"></i> Save Settings
+                        </button>
+                        <button class="btn btn-secondary" onclick="resetSettings()">
+                            <i class="fas fa-undo"></i> Reset to Defaults
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
