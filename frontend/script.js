@@ -195,7 +195,7 @@ async function runPingTest() {
     const serverUrl = document.getElementById('serverUrl').value;
     
     try {
-        const response = await fetch(`${serverUrl}/get`, {
+        const response = await fetch(`${serverUrl}/health`, {
             method: 'GET',
             headers: {
                 'Content-Type': 'application/json'
@@ -203,13 +203,14 @@ async function runPingTest() {
         });
         
         const responseTime = Date.now() - startTime;
+        const data = await response.json();
         
         if (response.ok) {
             return {
                 status: 'success',
                 message: `Ping successful - ${response.status}`,
                 responseTime: responseTime,
-                details: `Server responded in ${responseTime}ms`
+                details: `Server responded in ${responseTime}ms - Status: ${data.status}`
             };
         } else {
             return {
@@ -255,7 +256,7 @@ async function runTelemetryTest() {
     const signature = await generateHMACSignature(timestamp + body, secretKey);
     
     try {
-        const response = await fetch(`${serverUrl}/post`, {
+        const response = await fetch(`${serverUrl}/api/telemetry`, {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
@@ -303,7 +304,7 @@ async function runCommandsTest() {
     const signature = await generateHMACSignature(timestamp, secretKey);
     
     try {
-        const response = await fetch(`${serverUrl}/get`, {
+        const response = await fetch(`${serverUrl}/api/commands/${deviceId}`, {
             method: 'GET',
             headers: {
                 'X-Device-Id': deviceId,
@@ -349,7 +350,7 @@ async function runOTATest() {
     const signature = await generateHMACSignature(timestamp, secretKey);
     
     try {
-        const response = await fetch(`${serverUrl}/get`, {
+        const response = await fetch(`${serverUrl}/api/ota/${deviceId}`, {
             method: 'GET',
             headers: {
                 'X-Device-Id': deviceId,

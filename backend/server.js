@@ -1,296 +1,448 @@
 const express = require('express');
-const sqlite3 = require('sqlite3').verbose();
+const cors = require('cors');
+const helmet = require('helmet');
+const morgan = require('morgan');
+const compression = require('compression');
+const rateLimit = require('express-rate-limit');
+const { body, validationResult } = require('express-validator');
+const crypto = require('crypto');
 const path = require('path');
-const fs = require('fs');
+
+// Import custom modules
+const Database = require('./src/database');
+const DeviceManager = require('./src/deviceManager');
+const TelemetryProcessor = require('./src/telemetryProcessor');
+const CommandProcessor = require('./src/commandProcessor');
+const OTAManager = require('./src/otaManager');
+const Logger = require('./src/logger');
+const AuthMiddleware = require('./src/middleware/auth');
 
 const app = express();
-const PORT = 3002;
+const PORT = process.env.PORT || 3000;
 
-// Middleware
-app.use(express.json());
-app.use(express.static('public'));
+// Initialize components
+const db = new Database();
+const deviceManager = new DeviceManager(db);
+const telemetryProcessor = new TelemetryProcessor(db);
+const commandProcessor = new CommandProcessor(db);
+const otaManager = new OTAManager(db);
+const logger = new Logger();
 
-// Database setup
-const db = new sqlite3.Database('iot_test_data.db');
+// Security middleware
+app.use(helmet({
+  contentSecurityPolicy: {
+    directives: {
+      defaultSrc: ["'self'"],
+      styleSrc: ["'self'", "'unsafe-inline'", "https://cdnjs.cloudflare.com"],
+      scriptSrc: ["'self'"],
+      imgSrc: ["'self'", "data:", "https:"],
+      connectSrc: ["'self'"],
+      fontSrc: ["'self'", "https://cdnjs.cloudflare.com"],
+    },
+  },
+}));
 
-// Create tables
-db.serialize(() => {
-    // Telemetry data table
-    db.run(`CREATE TABLE IF NOT EXISTS telemetry (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-        device_id TEXT,
-        tds_input INTEGER,
-        tds_output INTEGER,
-        flow_rate REAL,
-        power REAL,
-        status TEXT,
-        total_produced REAL,
-        daily_produced REAL,
-        quota_remaining REAL,
-        alarms TEXT,
-        firmware_version TEXT
-    )`);
+// CORS configuration
+app.use(cors({
+  origin: process.env.FRONTEND_URL || 'http://localhost:3001',
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'X-Timestamp', 'X-Signature']
+}));
 
-    // Test results table
-    db.run(`CREATE TABLE IF NOT EXISTS test_results (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-        test_type TEXT,
-        status TEXT,
-        response_time INTEGER,
-        message TEXT,
-        details TEXT
-    )`);
+// Compression and logging
+app.use(compression());
+app.use(morgan('combined', { stream: logger.getStream() }));
 
-    // System logs table
-    db.run(`CREATE TABLE IF NOT EXISTS system_logs (
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        timestamp DATETIME DEFAULT CURRENT_TIMESTAMP,
-        level TEXT,
-        message TEXT,
-        source TEXT
-    )`);
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 1000, // limit each IP to 1000 requests per windowMs
+  message: 'Too many requests from this IP, please try again later.',
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+app.use(limiter);
+
+// Body parsing middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Static files
+app.use('/public', express.static(path.join(__dirname, 'public')));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+  res.json({
+    status: 'healthy',
+    timestamp: new Date().toISOString(),
+    uptime: process.uptime(),
+    version: '1.0.0',
+    environment: process.env.NODE_ENV || 'development'
+  });
 });
 
-// API Routes
-
-// Store telemetry data
-app.post('/api/telemetry', (req, res) => {
-    const { device_id, tds_input, tds_output, flow_rate, power, status, total_produced, daily_produced, quota_remaining, alarms, firmware_version } = req.body;
-    
-    db.run(`INSERT INTO telemetry (device_id, tds_input, tds_output, flow_rate, power, status, total_produced, daily_produced, quota_remaining, alarms, firmware_version) 
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [device_id, tds_input, tds_output, flow_rate, power, status, total_produced, daily_produced, quota_remaining, JSON.stringify(alarms), firmware_version],
-        function(err) {
-            if (err) {
-                console.error('Error storing telemetry:', err);
-                res.status(500).json({ error: 'Failed to store telemetry data' });
-            } else {
-                res.json({ success: true, id: this.lastID });
-            }
-        }
-    );
-});
-
-// Get telemetry data
-app.get('/api/telemetry', (req, res) => {
-    const { limit = 100, device_id } = req.query;
-    let query = 'SELECT * FROM telemetry';
-    let params = [];
-
-    if (device_id) {
-        query += ' WHERE device_id = ?';
-        params.push(device_id);
+// API Documentation endpoint
+app.get('/api/docs', (req, res) => {
+  res.json({
+    title: 'RO IoT Control Board API',
+    version: '1.0.0',
+    description: 'Professional API for RO IoT Control Board testing and monitoring',
+    developer: 'Dr. ALMotasem Bellah Younis, PhD',
+    company: 'Natural Power Jordan',
+    endpoints: {
+      'GET /api/devices': 'List all devices',
+      'POST /api/devices': 'Register new device',
+      'GET /api/devices/:id': 'Get device details',
+      'POST /api/telemetry': 'Submit telemetry data',
+      'GET /api/telemetry/:deviceId': 'Get device telemetry',
+      'GET /api/commands/:deviceId': 'Get pending commands',
+      'POST /api/commands/:deviceId/ack': 'Acknowledge command',
+      'GET /api/ota/:deviceId': 'Check for firmware updates',
+      'GET /api/logs': 'Get system logs',
+      'GET /api/stats': 'Get system statistics'
     }
+  });
+});
 
-    query += ' ORDER BY timestamp DESC LIMIT ?';
-    params.push(parseInt(limit));
-
-    db.all(query, params, (err, rows) => {
-        if (err) {
-            console.error('Error fetching telemetry:', err);
-            res.status(500).json({ error: 'Failed to fetch telemetry data' });
-        } else {
-            res.json(rows);
-        }
+// Device Management Routes
+app.get('/api/devices', async (req, res) => {
+  try {
+    const devices = await deviceManager.getAllDevices();
+    res.json({
+      success: true,
+      data: devices,
+      count: devices.length,
+      timestamp: new Date().toISOString()
     });
-});
-
-// Store test results
-app.post('/api/test-results', (req, res) => {
-    const { test_type, status, response_time, message, details } = req.body;
-    
-    db.run(`INSERT INTO test_results (test_type, status, response_time, message, details) 
-            VALUES (?, ?, ?, ?, ?)`,
-        [test_type, status, response_time, message, details],
-        function(err) {
-            if (err) {
-                console.error('Error storing test result:', err);
-                res.status(500).json({ error: 'Failed to store test result' });
-            } else {
-                res.json({ success: true, id: this.lastID });
-            }
-        }
-    );
-});
-
-// Get test results
-app.get('/api/test-results', (req, res) => {
-    const { limit = 100, test_type } = req.query;
-    let query = 'SELECT * FROM test_results';
-    let params = [];
-
-    if (test_type) {
-        query += ' WHERE test_type = ?';
-        params.push(test_type);
-    }
-
-    query += ' ORDER BY timestamp DESC LIMIT ?';
-    params.push(parseInt(limit));
-
-    db.all(query, params, (err, rows) => {
-        if (err) {
-            console.error('Error fetching test results:', err);
-            res.status(500).json({ error: 'Failed to fetch test results' });
-        } else {
-            res.json(rows);
-        }
+  } catch (error) {
+    logger.error('Error fetching devices:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch devices',
+      message: error.message
     });
+  }
 });
 
-// Store system logs
-app.post('/api/logs', (req, res) => {
-    const { level, message, source } = req.body;
-    
-    db.run(`INSERT INTO system_logs (level, message, source) VALUES (?, ?, ?)`,
-        [level, message, source],
-        function(err) {
-            if (err) {
-                console.error('Error storing log:', err);
-                res.status(500).json({ error: 'Failed to store log' });
-            } else {
-                res.json({ success: true, id: this.lastID });
-            }
-        }
-    );
-});
-
-// Get system logs
-app.get('/api/logs', (req, res) => {
-    const { limit = 100, level } = req.query;
-    let query = 'SELECT * FROM system_logs';
-    let params = [];
-
-    if (level) {
-        query += ' WHERE level = ?';
-        params.push(level);
+app.post('/api/devices', [
+  body('deviceId').isLength({ min: 1 }).withMessage('Device ID is required'),
+  body('name').optional().isLength({ min: 1 }).withMessage('Device name must not be empty'),
+  body('location').optional().isLength({ min: 1 }).withMessage('Location must not be empty'),
+  body('secretKey').isLength({ min: 8 }).withMessage('Secret key must be at least 8 characters')
+], async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
     }
 
-    query += ' ORDER BY timestamp DESC LIMIT ?';
-    params.push(parseInt(limit));
-
-    db.all(query, params, (err, rows) => {
-        if (err) {
-            console.error('Error fetching logs:', err);
-            res.status(500).json({ error: 'Failed to fetch logs' });
-        } else {
-            res.json(rows);
-        }
+    const device = await deviceManager.registerDevice(req.body);
+    logger.info(`Device registered: ${device.device_id}`);
+    
+    res.status(201).json({
+      success: true,
+      data: device,
+      message: 'Device registered successfully'
     });
-});
-
-// Get dashboard statistics
-app.get('/api/stats', (req, res) => {
-    const stats = {};
-
-    // Get total telemetry count
-    db.get('SELECT COUNT(*) as count FROM telemetry', (err, row) => {
-        if (err) {
-            console.error('Error getting telemetry count:', err);
-            return res.status(500).json({ error: 'Failed to get statistics' });
-        }
-        stats.totalTelemetry = row.count;
-
-        // Get total test results count
-        db.get('SELECT COUNT(*) as count FROM test_results', (err, row) => {
-            if (err) {
-                console.error('Error getting test results count:', err);
-                return res.status(500).json({ error: 'Failed to get statistics' });
-            }
-            stats.totalTests = row.count;
-
-            // Get latest telemetry
-            db.get('SELECT * FROM telemetry ORDER BY timestamp DESC LIMIT 1', (err, row) => {
-                if (err) {
-                    console.error('Error getting latest telemetry:', err);
-                    return res.status(500).json({ error: 'Failed to get statistics' });
-                }
-                stats.latestTelemetry = row;
-
-                res.json(stats);
-            });
-        });
+  } catch (error) {
+    logger.error('Error registering device:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to register device',
+      message: error.message
     });
+  }
 });
 
-// Export data to CSV
-app.get('/api/export/telemetry', (req, res) => {
-    const { device_id, start_date, end_date } = req.query;
-    let query = 'SELECT * FROM telemetry';
-    let params = [];
-
-    if (device_id) {
-        query += ' WHERE device_id = ?';
-        params.push(device_id);
+app.get('/api/devices/:deviceId', async (req, res) => {
+  try {
+    const device = await deviceManager.getDevice(req.params.deviceId);
+    if (!device) {
+      return res.status(404).json({
+        success: false,
+        error: 'Device not found'
+      });
     }
-
-    if (start_date && end_date) {
-        query += device_id ? ' AND' : ' WHERE';
-        query += ' timestamp BETWEEN ? AND ?';
-        params.push(start_date, end_date);
-    }
-
-    query += ' ORDER BY timestamp ASC';
-
-    db.all(query, params, (err, rows) => {
-        if (err) {
-            console.error('Error exporting telemetry:', err);
-            res.status(500).json({ error: 'Failed to export data' });
-        } else {
-            // Convert to CSV
-            const csv = convertToCSV(rows);
-            res.setHeader('Content-Type', 'text/csv');
-            res.setHeader('Content-Disposition', 'attachment; filename=telemetry_data.csv');
-            res.send(csv);
-        }
+    
+    res.json({
+      success: true,
+      data: device
     });
+  } catch (error) {
+    logger.error('Error fetching device:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch device',
+      message: error.message
+    });
+  }
 });
 
-// Convert data to CSV
-function convertToCSV(data) {
-    if (data.length === 0) return '';
+// Telemetry Routes
+app.post('/api/telemetry', [
+  body('msg_id').isLength({ min: 1 }).withMessage('Message ID is required'),
+  body('ts').isNumeric().withMessage('Timestamp must be numeric'),
+  body('deviceId').isLength({ min: 1 }).withMessage('Device ID is required')
+], AuthMiddleware.verifyHMAC, async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+
+    const telemetryData = await telemetryProcessor.processTelemetry(req.body);
+    logger.info(`Telemetry received from device: ${req.body.deviceId}`);
     
-    const headers = Object.keys(data[0]);
-    const csvRows = [headers.join(',')];
+    res.json({
+      success: true,
+      data: telemetryData,
+      message: 'Telemetry data processed successfully'
+    });
+  } catch (error) {
+    logger.error('Error processing telemetry:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to process telemetry',
+      message: error.message
+    });
+  }
+});
+
+app.get('/api/telemetry/:deviceId', async (req, res) => {
+  try {
+    const { deviceId } = req.params;
+    const { limit = 100, offset = 0 } = req.query;
     
-    for (const row of data) {
-        const values = headers.map(header => {
-            const value = row[header];
-            return typeof value === 'string' ? `"${value}"` : value;
-        });
-        csvRows.push(values.join(','));
+    const telemetry = await telemetryProcessor.getTelemetry(deviceId, {
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
+    
+    res.json({
+      success: true,
+      data: telemetry,
+      count: telemetry.length,
+      deviceId: deviceId
+    });
+  } catch (error) {
+    logger.error('Error fetching telemetry:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch telemetry',
+      message: error.message
+    });
+  }
+});
+
+// Commands Routes
+app.get('/api/commands/:deviceId', AuthMiddleware.verifyHMAC, async (req, res) => {
+  try {
+    const { deviceId } = req.params;
+    const commands = await commandProcessor.getPendingCommands(deviceId);
+    
+    res.json({
+      success: true,
+      data: commands,
+      count: commands.length,
+      deviceId: deviceId
+    });
+  } catch (error) {
+    logger.error('Error fetching commands:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch commands',
+      message: error.message
+    });
+  }
+});
+
+app.post('/api/commands/:deviceId/ack', [
+  body('commandId').isLength({ min: 1 }).withMessage('Command ID is required'),
+  body('status').isIn(['success', 'failed']).withMessage('Status must be success or failed'),
+  body('message').optional().isLength({ min: 1 }).withMessage('Message must not be empty')
+], AuthMiddleware.verifyHMAC, async (req, res) => {
+  try {
+    const errors = validationResult(req);
+    if (!errors.isEmpty()) {
+      return res.status(400).json({
+        success: false,
+        error: 'Validation failed',
+        details: errors.array()
+      });
+    }
+
+    const { deviceId } = req.params;
+    const { commandId, status, message } = req.body;
+    
+    await commandProcessor.acknowledgeCommand(deviceId, commandId, status, message);
+    logger.info(`Command acknowledged: ${commandId} by device: ${deviceId}`);
+    
+    res.json({
+      success: true,
+      message: 'Command acknowledged successfully'
+    });
+  } catch (error) {
+    logger.error('Error acknowledging command:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to acknowledge command',
+      message: error.message
+    });
+  }
+});
+
+// OTA Routes
+app.get('/api/ota/:deviceId', AuthMiddleware.verifyHMAC, async (req, res) => {
+  try {
+    const { deviceId } = req.params;
+    const updateInfo = await otaManager.checkForUpdates(deviceId);
+    
+    res.json({
+      success: true,
+      data: updateInfo
+    });
+  } catch (error) {
+    logger.error('Error checking OTA updates:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to check for updates',
+      message: error.message
+    });
+  }
+});
+
+app.post('/api/ota/:deviceId/download', AuthMiddleware.verifyHMAC, async (req, res) => {
+  try {
+    const { deviceId } = req.params;
+    const downloadInfo = await otaManager.initiateDownload(deviceId);
+    
+    res.json({
+      success: true,
+      data: downloadInfo
+    });
+  } catch (error) {
+    logger.error('Error initiating OTA download:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to initiate download',
+      message: error.message
+    });
+  }
+});
+
+// System Routes
+app.get('/api/logs', async (req, res) => {
+  try {
+    const { level, limit = 100, offset = 0 } = req.query;
+    const logs = await logger.getLogs({
+      level,
+      limit: parseInt(limit),
+      offset: parseInt(offset)
+    });
+    
+    res.json({
+      success: true,
+      data: logs,
+      count: logs.length
+    });
+  } catch (error) {
+    logger.error('Error fetching logs:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch logs',
+      message: error.message
+    });
+  }
+});
+
+app.get('/api/stats', async (req, res) => {
+  try {
+    const stats = await db.getSystemStats();
+    
+    res.json({
+      success: true,
+      data: stats,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error) {
+    logger.error('Error fetching stats:', error);
+    res.status(500).json({
+      success: false,
+      error: 'Failed to fetch statistics',
+      message: error.message
+    });
+  }
+});
+
+// Error handling middleware
+app.use((err, req, res, next) => {
+  logger.error('Unhandled error:', err);
+  res.status(500).json({
+    success: false,
+    error: 'Internal server error',
+    message: process.env.NODE_ENV === 'development' ? err.message : 'Something went wrong'
+  });
+});
+
+// 404 handler
+app.use('*', (req, res) => {
+  res.status(404).json({
+    success: false,
+    error: 'Endpoint not found',
+    message: `The requested endpoint ${req.method} ${req.originalUrl} does not exist`
+  });
+});
+
+// Initialize database and start server
+async function startServer() {
+  try {
+    await db.initialize();
+    logger.info('Database initialized successfully');
+    
+    // Seed with sample data if needed
+    if (process.env.SEED_DATABASE === 'true') {
+      await db.seedDatabase();
+      logger.info('Database seeded with sample data');
     }
     
-    return csvRows.join('\n');
+    app.listen(PORT, () => {
+      logger.info(`🚀 RO IoT Backend API running on port ${PORT}`);
+      logger.info(`📊 API Documentation: http://localhost:${PORT}/api/docs`);
+      logger.info(`🏥 Health Check: http://localhost:${PORT}/health`);
+      logger.info(`👨‍💼 Developer: Dr. ALMotasem Bellah Younis, PhD`);
+      logger.info(`🏢 Company: Natural Power Jordan`);
+      logger.info(`📧 Email: motasem.youniss@gmail.com`);
+      logger.info(`🌐 Environment: ${process.env.NODE_ENV || 'development'}`);
+    });
+  } catch (error) {
+    logger.error('Failed to start server:', error);
+    process.exit(1);
+  }
 }
 
-// Serve dashboard
-app.get('/', (req, res) => {
-    res.sendFile(path.join(__dirname, 'public', 'dashboard.html'));
-});
-
-// Start server
-app.listen(PORT, () => {
-    console.log(`🚀 IoT Testing Backend running at http://localhost:${PORT}`);
-    console.log(`📊 Dashboard: http://localhost:${PORT}`);
-    console.log(`👨‍💼 Developer: Dr. ALMotasem Bellah Younis, PhD`);
-    console.log(`🏢 Company: Natural Power Jordan`);
-    console.log(`📧 Email: motasem.youniss@gmail.com`);
-    console.log(`⏰ Ready for 48-hour continuous testing!`);
-});
-
 // Graceful shutdown
-process.on('SIGINT', () => {
-    console.log('\n🛑 Shutting down gracefully...');
-    db.close((err) => {
-        if (err) {
-            console.error('Error closing database:', err);
-        } else {
-            console.log('✅ Database connection closed');
-        }
-        process.exit(0);
-    });
+process.on('SIGTERM', async () => {
+  logger.info('SIGTERM received, shutting down gracefully');
+  await db.close();
+  process.exit(0);
 });
+
+process.on('SIGINT', async () => {
+  logger.info('SIGINT received, shutting down gracefully');
+  await db.close();
+  process.exit(0);
+});
+
+// Start the server
+startServer();
 
 module.exports = app;
