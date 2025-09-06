@@ -1,0 +1,293 @@
+{
+  "info": {
+    "name": "RO IoT Board \u2014 HTTP Test",
+    "_postman_id": "3392a2d9-c22f-48d1-b6de-83b467682b6b",
+    "description": "HTTP/JSON test collection with HMAC-SHA256 signing (X-Device-Id, X-Timestamp, X-Signature).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Ping",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{device_id}}"
+          },
+          {
+            "key": "X-Timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "X-Signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/iot/v1/ping",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "iot",
+            "v1",
+            "ping"
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST Telemetry",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now().toString();",
+              "pm.environment.set('timestamp', ts);",
+              "const body = JSON.stringify({",
+              "  msg_id: pm.environment.get('msg_id') || 'dev-msg-'+Math.random().toString(36).slice(2),",
+              "  ts: Number(ts),",
+              "  uptime_s: 120,",
+              "  net: { rssi: -72, rat: 'LTE' },",
+              "  power: { v: 24.1 },",
+              "  status: 'produce',",
+              "  tds: { in: 220, out: 12 },",
+              "  flow: { pulses: 345, liters: 6.72 },",
+              "  counters: { total_l: 126.4, daily_l: 12.3 },",
+              "  quota: { type: 'volume', remaining_l: 3.6, locked: false },",
+              "  alarms: ['LOW_PRESSURE'],",
+              "  fw: { ver: '1.0.3' }",
+              "});",
+              "pm.variables.set('body_json', body);",
+              "const secretHex = pm.environment.get('secret_hex');",
+              "function hexToBytes(hex){const bytes=[];for (let c=0;c<hex.length;c+=2){bytes.push(parseInt(hex.substr(c,2),16));}return bytes;}",
+              "const key = CryptoJS.lib.WordArray.create(hexToBytes(secretHex));",
+              "const sig = CryptoJS.HmacSHA256(ts + body, key).toString(CryptoJS.enc.Hex);",
+              "pm.environment.set('signature', sig);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{device_id}}"
+          },
+          {
+            "key": "X-Timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "X-Signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{body_json}}"
+        },
+        "url": {
+          "raw": "{{base_url}}/iot/v1/telemetry",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "iot",
+            "v1",
+            "telemetry"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET Commands",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now().toString(); pm.environment.set('timestamp', ts);",
+              "const body = ''; pm.variables.set('body_json', body);",
+              "const secretHex = pm.environment.get('secret_hex');",
+              "function hexToBytes(hex){const bytes=[];for (let c=0;c<hex.length;c+=2){bytes.push(parseInt(hex.substr(c,2),16));}return bytes;}",
+              "const key = CryptoJS.lib.WordArray.create(hexToBytes(secretHex));",
+              "const sig = CryptoJS.HmacSHA256(ts + body, key).toString(CryptoJS.enc.Hex);",
+              "pm.environment.set('signature', sig);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{device_id}}"
+          },
+          {
+            "key": "X-Timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "X-Signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/iot/v1/commands?device_id={{device_id}}&since={{timestamp}}",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "iot",
+            "v1",
+            "commands"
+          ],
+          "query": [
+            {
+              "key": "device_id",
+              "value": "{{device_id}}"
+            },
+            {
+              "key": "since",
+              "value": "{{timestamp}}"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "POST Command Ack",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now().toString(); pm.environment.set('timestamp', ts);",
+              "const body = JSON.stringify({",
+              "  device_id: pm.environment.get('device_id'),",
+              "  command_id: 'cmd-101',",
+              "  ts: Number(ts),",
+              "  result: 'ok',",
+              "  detail: 'started'",
+              "}); pm.variables.set('body_json', body);",
+              "const secretHex = pm.environment.get('secret_hex');",
+              "function hexToBytes(hex){const bytes=[];for (let c=0;c<hex.length;c+=2){bytes.push(parseInt(hex.substr(c,2),16));}return bytes;}",
+              "const key = CryptoJS.lib.WordArray.create(hexToBytes(secretHex));",
+              "const sig = CryptoJS.HmacSHA256(ts + body, key).toString(CryptoJS.enc.Hex);",
+              "pm.environment.set('signature', sig);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          },
+          {
+            "key": "X-Device-Id",
+            "value": "{{device_id}}"
+          },
+          {
+            "key": "X-Timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "X-Signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{body_json}}"
+        },
+        "url": {
+          "raw": "{{base_url}}/iot/v1/command-ack",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "iot",
+            "v1",
+            "command-ack"
+          ]
+        }
+      }
+    },
+    {
+      "name": "GET OTA Latest",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const ts = Date.now().toString(); pm.environment.set('timestamp', ts);",
+              "const body = ''; pm.variables.set('body_json', body);",
+              "const secretHex = pm.environment.get('secret_hex');",
+              "function hexToBytes(hex){const bytes=[];for (let c=0;c<hex.length;c+=2){bytes.push(parseInt(hex.substr(c,2),16));}return bytes;}",
+              "const key = CryptoJS.lib.WordArray.create(hexToBytes(secretHex));",
+              "const sig = CryptoJS.HmacSHA256(ts + body, key).toString(CryptoJS.enc.Hex);",
+              "pm.environment.set('signature', sig);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-Device-Id",
+            "value": "{{device_id}}"
+          },
+          {
+            "key": "X-Timestamp",
+            "value": "{{timestamp}}"
+          },
+          {
+            "key": "X-Signature",
+            "value": "{{signature}}"
+          }
+        ],
+        "url": {
+          "raw": "{{base_url}}/iot/v1/ota/latest?device_id={{device_id}}&fw=1.0.2",
+          "host": [
+            "{{base_url}}"
+          ],
+          "path": [
+            "iot",
+            "v1",
+            "ota",
+            "latest"
+          ],
+          "query": [
+            {
+              "key": "device_id",
+              "value": "{{device_id}}"
+            },
+            {
+              "key": "fw",
+              "value": "1.0.2"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "event": [],
+  "variable": []
+}
